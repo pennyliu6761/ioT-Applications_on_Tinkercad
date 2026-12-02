@@ -253,6 +253,8 @@ void loop() {
 }
 ```
 
+<img width="772" height="630" alt="image" src="https://github.com/user-attachments/assets/eb460872-498e-4d92-9722-cc741517d9f1" />
+
 ### 🔧 工具 2：LCD 測試器（I2C 版）
 
 ```cpp
