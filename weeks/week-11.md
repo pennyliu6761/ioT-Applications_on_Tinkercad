@@ -370,14 +370,20 @@ void loop() {
 ### 💻 ④ 套用程式模板 T25
 
 ```cpp
-// ===== 程式模板 T25：狀態牌 =====
-#include <LiquidCrystal.h>
-#include <Adafruit_LiquidCrystal.h>
+// ===== 程式模板 T25：狀態牌（雙版本通用 + 防卡頓優化版）=====
+
+// 1. 選擇 LCD 類型（只需改這裡：平行版填 false，I2C 版填 true）
+#define USE_I2C false
+
+#if USE_I2C
+  #include <Adafruit_LiquidCrystal.h>
+#else
+  #include <LiquidCrystal.h>
+#endif
 
 // ----- 腳位區（沒接的填 -1）-----
-bool useI2C = false;                // 用 I2C 版改成 true（自動使用 A4、A5）
-int lcdRS = ?, lcdE = ?, lcdD4 = ?, lcdD5 = ?, lcdD6 = ?, lcdD7 = ?;   // 平行版；I2C 版全部填 -1
-int btnToggle = ?;                  // 切換鈕
+int lcdRS = -1, lcdE = -1, lcdD4 = -1, lcdD5 = -1, lcdD6 = -1, lcdD7 = -1;   // 平行版填腳位；I2C 版填 -1
+int btnToggle = ?;                 // 切換鈕
 int ledFree = ?;                    // 綠燈（可預約）
 int ledBusy = ?;                    // 紅燈（使用中）
 int pinBuzzer = ?;                  // 蜂鳴器
@@ -386,31 +392,43 @@ int pinBuzzer = ?;                  // 蜂鳴器
 String roomName = "ROOM A";         // 第 0 行顯示的名稱
 String freeText = "AVAILABLE";      // 可預約時第 1 行
 String busyText = "IN USE";         // 使用中時第 0 行後面的字
-int limitSec  = 60;                 // 使用超過幾秒算超時
-int remindGap = 5;                  // 超時後每隔幾秒提醒一次
+int limitSec  = 5;                 // 使用超過幾秒算超時
+int remindGap = 3;                  // 超時後每隔幾秒提醒一次
 int remindTone = 1000;
 
 // ----- 功能開關 -----
-bool useLights   = false;           // Step 2：紅綠燈
-bool useReminder = false;           // Step 3：超時提醒
+bool useLights   = false;            // Step 2：紅綠燈
+bool useReminder = false;            // Step 3：超時提醒
 
 // ===== 以下不用改 =====
-LiquidCrystal* lcdP = 0;
-Adafruit_LiquidCrystal* lcdI = 0;
+#if USE_I2C
+  Adafruit_LiquidCrystal lcd(0);
+#else
+  LiquidCrystal lcd(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7);
+#endif
+
 bool busy = false;
 unsigned long startMs = 0, lastRemind = 0;
 int lastBtn = LOW, meetings = 0;
+String lastRowText[2] = {"", ""};   // 紀錄兩行目前的文字，避免重複刷新拖慢 I2C
 
 void lcdStart() {
-  if (useI2C) { lcdI = new Adafruit_LiquidCrystal(0); lcdI->begin(16, 2); lcdI->setBacklight(1); }
-  else        { lcdP = new LiquidCrystal(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7); lcdP->begin(16, 2); }
+  lcd.begin(16, 2);
+  #if USE_I2C
+    lcd.setBacklight(1);
+  #endif
 }
 
 void showLine(int row, String text) {
   while (text.length() < 16) text += " ";
   text = text.substring(0, 16);
-  if (useI2C) { lcdI->setCursor(0, row); lcdI->print(text); }
-  else        { lcdP->setCursor(0, row); lcdP->print(text); }
+  
+  // 關鍵優化：只有當這一行文字「真的改變」時，才送出資料給 LCD
+  if (text == lastRowText[row]) return;
+  lastRowText[row] = text;
+
+  lcd.setCursor(0, row);
+  lcd.print(text);
 }
 
 String mmss(unsigned long ms) {
@@ -455,7 +473,7 @@ void loop() {
     if (ledFree >= 0) digitalWrite(ledFree, busy ? LOW : HIGH);
     if (ledBusy >= 0) digitalWrite(ledBusy, busy ? HIGH : LOW);
   }
-  delay(100);
+  delay(50); // 縮短延遲讓按鈕反應更靈敏，且因有防重複刷新不會造成卡頓
 }
 ```
 
