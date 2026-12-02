@@ -569,17 +569,23 @@ void loop() {
 ### 💻 ④ 套用程式模板 T26
 
 ```cpp
-// ===== 程式模板 T26：溫度看板 =====
-#include <LiquidCrystal.h>
-#include <Adafruit_LiquidCrystal.h>
+// ===== 程式模板 T26：溫度看板（雙版本通用 + 防卡頓優化版）=====
 
-// ----- 腳位區（沒接的填 -1）-----
-bool useI2C = false;                // 用 I2C 版改成 true（自動使用 A4、A5）
-int lcdRS = ?, lcdE = ?, lcdD4 = ?, lcdD5 = ?, lcdD6 = ?, lcdD7 = ?;   // 平行版；I2C 版全部填 -1
-int pinTemp  = A0;                  // TMP36
-int btnReset = ?;                   // 歸零鈕
-int ledAlarm = ?;                   // 警示燈
-int pinBuzzer = ?;                  // 蜂鳴器
+// 1. 選擇 LCD 類型（只需改這裡：平行版填 false，I2C 版填 true）
+#define USE_I2C false
+
+#if USE_I2C
+  #include <Adafruit_LiquidCrystal.h>
+#else
+  #include <LiquidCrystal.h>
+#endif
+
+// ----- 腳位區（沒接的填 -1，使用前請將 ? 替換為實際腳位編號）-----
+int lcdRS = ?, lcdE = ?, lcdD4 = ?, lcdD5 = ?, lcdD6 = ?, lcdD7 = ?;   // 平行版填腳位；I2C 版全部填 -1
+int pinTemp   = A0;                 // TMP36 溫度感測器
+int btnReset  = ?;                  // 歸零鈕（若外接下拉電阻接高電位觸發；未接填 -1）
+int ledAlarm  = ?;                  // 警示燈（未接填 -1）
+int pinBuzzer = ?;                  // 蜂鳴器（未接填 -1）
 
 // ----- 參數區 -----
 float lowLine  = 2.0;               // 低於這個溫度算太冷
@@ -593,22 +599,34 @@ bool useMinMax = false;             // Step 2：最高最低溫＋歸零鈕
 bool useAlarm  = false;             // Step 3：警示燈＋蜂鳴器
 
 // ===== 以下不用改 =====
-LiquidCrystal* lcdP = 0;
-Adafruit_LiquidCrystal* lcdI = 0;
+#if USE_I2C
+  Adafruit_LiquidCrystal lcd(0);
+#else
+  LiquidCrystal lcd(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7);
+#endif
+
 float tMax = -99, tMin = 199;
 int lastBtn = LOW;
 unsigned long lastBeep = 0;
+String lastRowText[2] = {"", ""};   // 紀錄兩行目前的文字，避免重複刷新拖慢 I2C
 
 void lcdStart() {
-  if (useI2C) { lcdI = new Adafruit_LiquidCrystal(0); lcdI->begin(16, 2); lcdI->setBacklight(1); }
-  else        { lcdP = new LiquidCrystal(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7); lcdP->begin(16, 2); }
+  lcd.begin(16, 2);
+  #if USE_I2C
+    lcd.setBacklight(1);
+  #endif
 }
 
 void showLine(int row, String text) {
   while (text.length() < 16) text += " ";
   text = text.substring(0, 16);
-  if (useI2C) { lcdI->setCursor(0, row); lcdI->print(text); }
-  else        { lcdP->setCursor(0, row); lcdP->print(text); }
+
+  // 只有當該行顯示內容確實改變時，才透過通訊介面更新 LCD
+  if (text == lastRowText[row]) return;
+  lastRowText[row] = text;
+
+  lcd.setCursor(0, row);
+  lcd.print(text);
 }
 
 float readC(int pin) {
@@ -655,7 +673,7 @@ void loop() {
       lastBeep = millis();
     }
   }
-  delay(200);
+  delay(100);
 }
 ```
 
