@@ -775,20 +775,26 @@ void loop() {
 ### 💻 ④ 套用程式模板 T27
 
 ```cpp
-// ===== 程式模板 T27：產線績效看板 =====
-#include <LiquidCrystal.h>
-#include <Adafruit_LiquidCrystal.h>
+// ===== 程式模板 T27：產線績效看板（雙版本通用 + 防卡頓優化版）=====
 
-// ----- 腳位區（沒接的填 -1）-----
-bool useI2C = false;                // 用 I2C 版改成 true（自動使用 A4、A5）
-int lcdRS = ?, lcdE = ?, lcdD4 = ?, lcdD5 = ?, lcdD6 = ?, lcdD7 = ?;   // 平行版；I2C 版全部填 -1
+// 1. 選擇 LCD 類型（只需改這裡：平行版填 false，I2C 版填 true）
+#define USE_I2C false
+
+#if USE_I2C
+  #include <Adafruit_LiquidCrystal.h>
+#else
+  #include <LiquidCrystal.h>
+#endif
+
+// ----- 腳位區（沒接的填 -1，使用前請將 ? 替換為實際腳位編號）-----
+int lcdRS = ?, lcdE = ?, lcdD4 = ?, lcdD5 = ?, lcdD6 = ?, lcdD7 = ?;   // 平行版填腳位；I2C 版全部填 -1
 int pinTrig = ?, pinEcho = ?;       // 計數用 HC-SR04（不用就填 -1）
-int btnCount = -1;                  // 計數用按鈕（沒有超音波時使用）
+int btnCount = -1;                  // 計數用按鈕（沒有超音波時使用，未接填 -1）
 int pinKnob  = A0;                  // 目標產量旋鈕（不用就填 -1）
-int ledDone  = ?;                   // 達標燈
-int pinBuzzer = ?;                  // 蜂鳴器
-int btnDown = ?;                    // 停機鈕
-int btnPage = ?;                    // 換頁鈕
+int ledDone  = ?;                   // 達標燈（未接填 -1）
+int pinBuzzer = ?;                  // 蜂鳴器（未接填 -1）
+int btnDown = ?;                    // 停機鈕（未接填 -1）
+int btnPage = ?;                    // 換頁鈕（未接填 -1）
 
 // ----- 參數區 -----
 float passCM = 10;                  // 小於這個距離算「產品經過」
@@ -802,23 +808,35 @@ bool useTarget = false;             // Step 2：目標、達標燈、蜂鳴器
 bool usePages  = false;             // Step 3：停機鈕、換頁鈕
 
 // ===== 以下不用改 =====
-LiquidCrystal* lcdP = 0;
-Adafruit_LiquidCrystal* lcdI = 0;
+#if USE_I2C
+  Adafruit_LiquidCrystal lcd(0);
+#else
+  LiquidCrystal lcd(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7);
+#endif
+
 int qty = 0, page = 0;
 bool wasPassing = false, reached = false, running = true;
 unsigned long runMs = 0, downMs = 0, lastTick = 0;
 int lastCount = LOW, lastDown = LOW, lastPage = LOW;
+String lastRowText[2] = {"", ""};   // 紀錄兩行目前的文字，避免重複刷新拖慢 I2C
 
 void lcdStart() {
-  if (useI2C) { lcdI = new Adafruit_LiquidCrystal(0); lcdI->begin(16, 2); lcdI->setBacklight(1); }
-  else        { lcdP = new LiquidCrystal(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7); lcdP->begin(16, 2); }
+  lcd.begin(16, 2);
+  #if USE_I2C
+    lcd.setBacklight(1);
+  #endif
 }
 
 void showLine(int row, String text) {
   while (text.length() < 16) text += " ";
   text = text.substring(0, 16);
-  if (useI2C) { lcdI->setCursor(0, row); lcdI->print(text); }
-  else        { lcdP->setCursor(0, row); lcdP->print(text); }
+
+  // 只有當該行顯示內容確實改變時，才透過通訊介面更新 LCD
+  if (text == lastRowText[row]) return;
+  lastRowText[row] = text;
+
+  lcd.setCursor(0, row);
+  lcd.print(text);
 }
 
 float readCM(int trig, int echo) {
@@ -1032,24 +1050,30 @@ void loop() {
 ### 💻 ④ 套用程式模板 T28
 
 ```cpp
-// ===== 程式模板 T28：多頁戰情看板 =====
-#include <LiquidCrystal.h>
-#include <Adafruit_LiquidCrystal.h>
+// ===== 程式模板 T28：多頁戰情看板（雙版本通用 + 防卡頓優化版）=====
 
-// ----- 腳位區（沒接的填 -1）-----
-bool useI2C = false;                // 用 I2C 版改成 true（自動使用 A4、A5）
-int lcdRS = ?, lcdE = ?, lcdD4 = ?, lcdD5 = ?, lcdD6 = ?, lcdD7 = ?;   // 平行版；I2C 版全部填 -1
-int pinTemp = A0;                   // TMP36
+// 1. 選擇 LCD 類型（只需改這裡：平行版填 false，I2C 版填 true）
+#define USE_I2C false
+
+#if USE_I2C
+  #include <Adafruit_LiquidCrystal.h>
+#else
+  #include <LiquidCrystal.h>
+#endif
+
+// ----- 腳位區（沒接的填 -1，使用前請將 ? 替換為實際腳位編號）-----
+int lcdRS = ?, lcdE = ?, lcdD4 = ?, lcdD5 = ?, lcdD6 = ?, lcdD7 = ?;   // 平行版填腳位；I2C 版全部填 -1
+int pinTemp = A0;                   // TMP36 溫度感測器
 int pinLDR  = A1;                   // 光敏電阻
-int pinTrig = ?, pinEcho = ?;       // 出貨口 HC-SR04
-int pinR = ?, pinG = ?, pinB = ?;   // 狀態燈（只用全亮全滅顏色）
-int pinBuzzer = ?;                  // 蜂鳴器
-int btnPage = ?;                    // 換頁鈕
-int btnAck  = ?;                    // 確認鈕
+int pinTrig = ?, pinEcho = ?;       // 出貨口 HC-SR04（未接填 -1）
+int pinR = ?, pinG = ?, pinB = ?;   // RGB 狀態燈（未接填 -1）
+int pinBuzzer = ?;                  // 蜂鳴器（未接填 -1）
+int btnPage = ?;                    // 換頁鈕（未接填 -1）
+int btnAck  = ?;                    // 確認鈕（未接填 -1）
 
 // ----- 參數區 -----
-float warnLine  = 6.0;              // 溫度 ≥ 這個值：警戒
-float alarmLine = 8.0;              // 溫度 ≥ 這個值：異常
+float warnLine  = 6.0;              // 溫度 >= 這個值：警戒
+float alarmLine = 8.0;              // 溫度 >= 這個值：異常
 float passCM  = 30;                 // 出貨口：小於這個距離算一件
 int darkLine  = 300;                // 光敏電阻低於這個值算夜間
 int colorOK[3]    = { 0, 1, 0 };    // 正常（R, G, B 開關：1 亮、0 滅）
@@ -1063,23 +1087,35 @@ bool useAlarm = false;              // Step 2：照明頁、狀態燈、異常�
 bool useLog   = false;              // Step 3：確認鈕、異常紀錄頁
 
 // ===== 以下不用改 =====
-LiquidCrystal* lcdP = 0;
-Adafruit_LiquidCrystal* lcdI = 0;
+#if USE_I2C
+  Adafruit_LiquidCrystal lcd(0);
+#else
+  LiquidCrystal lcd(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7);
+#endif
+
 int page = 0, shipped = 0, alarms = 0, tick = 0;
 int lastPage = LOW, lastAck = LOW;
 bool wasPassing = false, alarmOn = false, acked = false;
 unsigned long lastAlarmMs = 0;
+String lastRowText[2] = {"", ""};   // 紀錄兩行目前的文字，避免重複刷新拖慢 I2C
 
 void lcdStart() {
-  if (useI2C) { lcdI = new Adafruit_LiquidCrystal(0); lcdI->begin(16, 2); lcdI->setBacklight(1); }
-  else        { lcdP = new LiquidCrystal(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7); lcdP->begin(16, 2); }
+  lcd.begin(16, 2);
+  #if USE_I2C
+    lcd.setBacklight(1);
+  #endif
 }
 
 void showLine(int row, String text) {
   while (text.length() < 16) text += " ";
   text = text.substring(0, 16);
-  if (useI2C) { lcdI->setCursor(0, row); lcdI->print(text); }
-  else        { lcdP->setCursor(0, row); lcdP->print(text); }
+
+  // 只有當該行顯示內容確實改變時，才透過通訊介面更新 LCD
+  if (text == lastRowText[row]) return;
+  lastRowText[row] = text;
+
+  lcd.setCursor(0, row);
+  lcd.print(text);
 }
 
 float readC(int pin) {
@@ -1087,6 +1123,7 @@ float readC(int pin) {
 }
 
 float readCM(int trig, int echo) {
+  if (trig < 0 || echo < 0) return 999;
   digitalWrite(trig, LOW);  delayMicroseconds(2);
   digitalWrite(trig, HIGH); delayMicroseconds(10);
   digitalWrite(trig, LOW);
@@ -1112,12 +1149,12 @@ void setColor(int c[]) {
 
 void setup() {
   lcdStart();
-  pinMode(pinTrig, OUTPUT);
-  pinMode(pinEcho, INPUT);
+  if (pinTrig >= 0) pinMode(pinTrig, OUTPUT);
+  if (pinEcho >= 0) pinMode(pinEcho, INPUT);
   if (pinR >= 0) pinMode(pinR, OUTPUT);
   if (pinG >= 0) pinMode(pinG, OUTPUT);
   if (pinB >= 0) pinMode(pinB, OUTPUT);
-  pinMode(btnPage, INPUT);
+  if (btnPage >= 0) pinMode(btnPage, INPUT);
   if (btnAck >= 0) pinMode(btnAck, INPUT);
   Serial.begin(9600);
 }
