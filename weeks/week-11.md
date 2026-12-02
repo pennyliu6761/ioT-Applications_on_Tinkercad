@@ -278,6 +278,7 @@ void loop() {
 ```
 
 <img width="649" height="713" alt="image" src="https://github.com/user-attachments/assets/149d945d-0791-4791-ae60-5aa8cd279012" />
+<img width="955" height="713" alt="image" src="https://github.com/user-attachments/assets/7d276b34-5560-46d4-9563-631a36348a18" />
 
 **檢查標準**：第 0 行出現文字、第 1 行數字持續增加。如果畫面全黑或全白方塊，先檢查電源、V0、RW（平行版）；出現亂碼，檢查 DB4～DB7 有沒有接錯順序。
 
