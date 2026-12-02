@@ -477,6 +477,8 @@ void loop() {
 }
 ```
 
+<img width="851" height="701" alt="image" src="https://github.com/user-attachments/assets/26340a73-b2a6-4974-960f-893d119e4dd7" />
+
 **本關要改的地方**：
 
 | 區塊 | 要做什麼 |
