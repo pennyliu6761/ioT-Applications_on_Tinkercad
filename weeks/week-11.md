@@ -51,8 +51,8 @@
 ### 你已經會的（第 1～10 週）
 
 - ✅ LED、RGB、蜂鳴器、伺服、直流馬達五種輸出元件
-- ✅ 按鈕、旋鈕、光敏電阻、TMP36、HC-SR04 五種輸入元件
-- ✅ 配線技巧：兩燈共腳、光敏電阻反相、全亮全滅顏色接一般腳、逐腳判斷 `~` 腳、伺服共用訊號線、感測器整組對調、L293D 接法 A～D、馬達並聯、借 A 腳
+- ✅ 按鈕、旋鈕、光敏電阻、TMP36、超音波感測器五種輸入元件
+- ✅ 配線技巧：兩燈共腳、光敏電阻反相、全亮全滅顏色接一般腳、逐腳判斷 `~` 腳、伺服共用訊號線、感測器對調 SIG 線、L293D 接法 A～D、馬達並聯、借 A 腳
 
 ### 這週要新學的
 
@@ -73,7 +73,7 @@
 | 蜂鳴器、光敏電阻 | 第 5 週 |
 | TMP36 | 第 6 週 |
 | 伺服馬達 | 第 7 週 |
-| HC-SR04 | 第 9 週 |
+| 超音波感測器（3 腳：GND、5V、SIG） | 第 9 週 |
 | 直流馬達、L293D | 第 10 週 |
 | LCD 16×2（平行版、I2C 版） | **本週新增** |
 
@@ -223,7 +223,7 @@ LCD 只有 32 格，比一則簡訊還短。**看板設計的關鍵不是「能�
 | ④ 用 I2C 版時，A4、A5 不能再借來接其他元件 | 旋鈕、TMP36、光敏電阻只剩 A0～A3 |
 | ⑤ 字太淡 → V0 接旋鈕；背光跟燈 → LED+ 接燈的腳位 | 平行版限定，不用改程式 |
 | ⑥ 有伺服，9、10 不能調；有蜂鳴器，3、11 不能調 | 兩者都有時只剩 5、6 |
-| ⑦ 每條燈線一顆 220Ω；按鈕、光敏電阻一顆 10kΩ | LCD、HC-SR04、蜂鳴器、旋鈕、TMP36 不用 |
+| ⑦ 每條燈線一顆 220Ω；按鈕、光敏電阻一顆 10kΩ | LCD、超音波感測器、蜂鳴器、旋鈕、TMP36 不用 |
 
 ---
 
@@ -288,7 +288,7 @@ void loop() {
 | 接線驗證器 | 檢查燈的腳位 | 第 3 週起 |
 | 類比讀值檢查器 | 檢查旋鈕、光敏電阻 | 第 5 週 |
 | 溫度讀值檢查器 | 檢查 TMP36 | 第 6 週 |
-| 超音波測距檢查器 | 檢查 HC-SR04 | 第 9 週 |
+| 超音波測距檢查器 | 檢查超音波感測器（每顆 SIG 各測一次） | 第 9 週 |
 | 馬達測試器 | 檢查 L293D 與馬達 | 第 10 週 |
 
 ---
@@ -741,7 +741,7 @@ void loop() {
 ### ✏️ ② 接線前決策題
 
 1. 先算一次：本關（依你的限制卡）需要幾隻一般腳？用平行版夠嗎？用 I2C 版還剩幾隻？你選哪一版？為什麼？
-2. 限制卡 B：模板的計數來源要填哪個腳位？超音波的兩隻腳填什麼？
+2. 限制卡 B：模板的計數來源要填哪個腳位？超音波的 SIG 填什麼？
 3. 限制卡 B：不裝旋鈕，目標要改哪個參數？
 4. 第 1 頁和第 2 頁，哪一頁應該是「預設頁」（開機時顯示）？為什麼？
 5. 畫出兩頁的看板草圖。
@@ -751,7 +751,7 @@ void loop() {
 | 元件 | 腳位 |
 | --- | --- |
 | LCD | |
-| HC-SR04 Trig／Echo（B：完成鈕） | |
+| 超音波 SIG（B：完成鈕） | |
 | 目標旋鈕 | |
 | 達標燈（C：兩顆共用） | |
 | 蜂鳴器 | |
@@ -762,7 +762,7 @@ void loop() {
 
 **Step 1：LCD＋計數來源**
 
-1. 接好 LCD；HC-SR04（或完成鈕配 10kΩ）。
+1. 接好 LCD；超音波感測器的 5V、GND 接電源軌，SIG 接你規劃的腳位（限制卡 B：改接完成鈕，配 10kΩ）。
 2. ✅ 檢查：LCD 測試器、超音波測距檢查器。
 
 **Step 2：旋鈕＋達標燈＋蜂鳴器**
@@ -790,7 +790,7 @@ void loop() {
 
 // ----- 腳位區（沒接的填 -1，使用前請將 ? 替換為實際腳位編號）-----
 int lcdRS = ?, lcdE = ?, lcdD4 = ?, lcdD5 = ?, lcdD6 = ?, lcdD7 = ?;   // 平行版填腳位；I2C 版全部填 -1
-int pinTrig = ?, pinEcho = ?;       // 計數用 HC-SR04（不用就填 -1）
+int pinSig = ?;                    // 計數用超音波 SIG（不用就填 -1）
 int btnCount = -1;                  // 計數用按鈕（沒有超音波時使用，未接填 -1）
 int pinKnob  = A0;                  // 目標產量旋鈕（不用就填 -1）
 int ledDone  = ?;                   // 達標燈（未接填 -1）
@@ -841,11 +841,13 @@ void showLine(int row, String text) {
   lcd.print(text);
 }
 
-float readCM(int trig, int echo) {
-  digitalWrite(trig, LOW);  delayMicroseconds(2);
-  digitalWrite(trig, HIGH); delayMicroseconds(10);
-  digitalWrite(trig, LOW);
-  long t = pulseIn(echo, HIGH, 30000);
+float readCM(int sig) {
+  pinMode(sig, OUTPUT);
+  digitalWrite(sig, LOW);  delayMicroseconds(2);
+  digitalWrite(sig, HIGH); delayMicroseconds(5);
+  digitalWrite(sig, LOW);
+  pinMode(sig, INPUT);
+  long t = pulseIn(sig, HIGH, 30000);
   if (t == 0) return 999;
   return t / 58.0;
 }
@@ -867,7 +869,6 @@ String mmss(unsigned long ms) {
 
 void setup() {
   lcdStart();
-  if (pinTrig >= 0) { pinMode(pinTrig, OUTPUT); pinMode(pinEcho, INPUT); }
   if (btnCount >= 0) pinMode(btnCount, INPUT);
   if (ledDone >= 0)  pinMode(ledDone, OUTPUT);
   if (btnDown >= 0)  pinMode(btnDown, INPUT);
@@ -885,8 +886,8 @@ void loop() {
 
   // ---- 計數（只在運轉中計） ----
   bool hit = false;
-  if (pinTrig >= 0) {
-    bool passing = readCM(pinTrig, pinEcho) < passCM;
+  if (pinSig >= 0) {
+    bool passing = readCM(pinSig) < passCM;
     hit = passing && !wasPassing;
     wasPassing = passing;
   } else {
@@ -937,7 +938,7 @@ void loop() {
 
 | 區塊 | 要做什麼 |
 | --- | --- |
-| 腳位區 | 依腳位規劃表；限制卡 B 的 `pinTrig`、`pinEcho`、`pinKnob` 填 `-1`，`btnCount` 填完成鈕腳位 |
+| 腳位區 | 依腳位規劃表；限制卡 B 的 `pinSig`、`pinKnob` 填 `-1`，`btnCount` 填完成鈕腳位 |
 | 參數區 | 限制卡 B 的 `fixedTarget = 120`、`unitName = "box"` |
 | 功能開關 | Step 2 → `useTarget = true`；Step 3 → `usePages = true` |
 
@@ -968,7 +969,7 @@ void loop() {
 
 ## 關卡 4：冷鏈倉儲戰情中心（模板 T28）
 
-⭐⭐⭐⭐ **難度**：TMP36 ＋ HC-SR04 ＋ 光敏電阻 ＋ 狀態燈 ＋ 蜂鳴器 ＋ 2 按鈕 ＋ 4 頁看板 → **平行版、I2C 版的腳位大考驗**
+⭐⭐⭐⭐ **難度**：TMP36 ＋ 超音波感測器 ＋ 光敏電阻 ＋ 狀態燈 ＋ 蜂鳴器 ＋ 2 按鈕 ＋ 4 頁看板 → **平行版、I2C 版的腳位大考驗**
 
 ### 📖 情境
 
@@ -977,7 +978,7 @@ void loop() {
 | 頁面 | 內容 | 資料來源 |
 | --- | --- | --- |
 | 第 1 頁 | 冷藏區溫度與狀態 | TMP36 |
-| 第 2 頁 | 今日出貨件數 | 出貨口 HC-SR04 計數 |
+| 第 2 頁 | 今日出貨件數 | 出貨口超音波感測器計數 |
 | 第 3 頁 | 倉庫照明狀態（日間／夜間） | 光敏電阻 |
 | 第 4 頁 | 異常次數與最近一次異常距今多久 | 系統紀錄 |
 
@@ -1004,7 +1005,7 @@ void loop() {
 | 元件 | 需要幾隻腳 |
 | --- | --- |
 | LCD（平行版） | 6 |
-| HC-SR04 Trig／Echo | 2 |
+| 超音波 SIG | 1 |
 | 狀態燈 R／G／B | 3 |
 | 蜂鳴器 | 1 |
 | 換頁鈕、確認鈕 | 2 |
@@ -1016,7 +1017,7 @@ void loop() {
 **再算一次 I2C 版**（LCD 改用 A4、A5）：還剩幾隻？
 
 1. 限制卡 A：你選哪一版？客戶明年想加一顆冷凍區溫度計和一扇自動門（伺服），哪一版放得下？
-2. 限制卡 B：Pin 2～13 放得下 14 隻嗎？要借哪幾隻 A 腳？
+2. 限制卡 B：Pin 2～13 放得下 13 隻嗎？要借哪幾隻 A 腳？
 3. 限制卡 C：扣掉 Pin 2～6 和 A4、A5，剩下的腳夠嗎？三顆單色燈的顏色參數怎麼改？
 4. 狀態燈只用全亮全滅顏色，需要 `~` 腳嗎？
 5. 畫出四頁的看板草圖。
@@ -1027,7 +1028,7 @@ void loop() {
 | --- | --- |
 | LCD | |
 | TMP36／光敏電阻 | |
-| HC-SR04 Trig／Echo | |
+| 超音波 SIG | |
 | 狀態燈 R／G／B（C：紅、綠、黃三顆） | |
 | 蜂鳴器 | |
 | 換頁鈕／確認鈕 | |
@@ -1035,9 +1036,9 @@ void loop() {
 
 ### 🔌 ③ 接線任務
 
-**Step 1：LCD＋TMP36＋HC-SR04＋換頁鈕**
+**Step 1：LCD＋TMP36＋超音波感測器＋換頁鈕**
 
-1. 接好 LCD、TMP36、HC-SR04（裝在出貨口）、換頁鈕（配 10kΩ）。
+1. 接好 LCD、TMP36、超音波感測器（裝在出貨口，SIG 接你規劃的腳位）、換頁鈕（配 10kΩ）。
 2. ✅ 檢查：LCD 測試器、溫度讀值檢查器、超音波測距檢查器。
 
 **Step 2：光敏電阻＋狀態燈＋蜂鳴器**
@@ -1067,7 +1068,7 @@ void loop() {
 int lcdRS = ?, lcdE = ?, lcdD4 = ?, lcdD5 = ?, lcdD6 = ?, lcdD7 = ?;   // 平行版填腳位；I2C 版全部填 -1
 int pinTemp = A0;                   // TMP36 溫度感測器
 int pinLDR  = A1;                   // 光敏電阻
-int pinTrig = ?, pinEcho = ?;       // 出貨口 HC-SR04（未接填 -1）
+int pinSig = ?;                    // 出貨口超音波 SIG（未接填 -1）
 int pinR = ?, pinG = ?, pinB = ?;   // RGB 狀態燈（未接填 -1）
 int pinBuzzer = ?;                  // 蜂鳴器（未接填 -1）
 int btnPage = ?;                    // 換頁鈕（未接填 -1）
@@ -1124,12 +1125,14 @@ float readC(int pin) {
   return (analogRead(pin) * 5.0 / 1023.0 - 0.5) * 100.0;
 }
 
-float readCM(int trig, int echo) {
-  if (trig < 0 || echo < 0) return 999;
-  digitalWrite(trig, LOW);  delayMicroseconds(2);
-  digitalWrite(trig, HIGH); delayMicroseconds(10);
-  digitalWrite(trig, LOW);
-  long t = pulseIn(echo, HIGH, 30000);
+float readCM(int sig) {
+  if (sig < 0) return 999;
+  pinMode(sig, OUTPUT);
+  digitalWrite(sig, LOW);  delayMicroseconds(2);
+  digitalWrite(sig, HIGH); delayMicroseconds(5);
+  digitalWrite(sig, LOW);
+  pinMode(sig, INPUT);
+  long t = pulseIn(sig, HIGH, 30000);
   if (t == 0) return 999;
   return t / 58.0;
 }
@@ -1151,8 +1154,6 @@ void setColor(int c[]) {
 
 void setup() {
   lcdStart();
-  if (pinTrig >= 0) pinMode(pinTrig, OUTPUT);
-  if (pinEcho >= 0) pinMode(pinEcho, INPUT);
   if (pinR >= 0) pinMode(pinR, OUTPUT);
   if (pinG >= 0) pinMode(pinG, OUTPUT);
   if (pinB >= 0) pinMode(pinB, OUTPUT);
@@ -1166,7 +1167,7 @@ void loop() {
   float t = readC(pinTemp);
   int light = analogRead(pinLDR);
 
-  bool passing = readCM(pinTrig, pinEcho) < passCM;
+  bool passing = readCM(pinSig) < passCM;
   if (passing && !wasPassing) shipped++;
   wasPassing = passing;
 
@@ -1261,8 +1262,8 @@ void loop() {
 > | Lv.1 | 百貨公司哺乳室看板 | T25 | LCD＋按鈕＋2 LED | 安靜、改文字 |
 > | Lv.2 | 溫室育苗溫度看板 | T26 | LCD＋TMP36＋按鈕＋LED | 對比度旋鈕、不要聲音 |
 > | Lv.3 | 手工皂包裝線看板 | T27 | LCD＋4 按鈕＋LED＋蜂鳴器 | 人工計數、借 A 腳 |
-> | Lv.4 | 物流揀貨區績效看板 | T27 | LCD＋HC-SR04＋旋鈕＋2 LED＋蜂鳴器＋2 按鈕 | 平行版 vs I2C 版 |
-> | Lv.5 | 生鮮超市冷藏戰情看板 | T28 | 平行版 LCD＋TMP36＋光敏電阻＋HC-SR04＋RGB＋蜂鳴器＋2 按鈕 | **腳位幾乎用完** |
+> | Lv.4 | 物流揀貨區績效看板 | T27 | LCD＋超音波感測器＋旋鈕＋2 LED＋蜂鳴器＋2 按鈕 | 平行版 vs I2C 版 |
+> | Lv.5 | 生鮮超市冷藏戰情看板 | T28 | 平行版 LCD＋TMP36＋光敏電阻＋超音波感測器＋RGB＋蜂鳴器＋2 按鈕 | **腳位幾乎用完** |
 > | Lv.6 | 顧問提案 | 自選 | 自訂 | 自己設計情境 |
 >
 > 📌 **作答規則**：先畫「看板草圖」，再填「腳位規劃表」「參數修改表」，然後接線；接好後先用工具檢查，最後才上傳程式。Lv.3 之後每關要附**配線設計單**。
@@ -1343,7 +1344,7 @@ void loop() {
 
 | 參數 | 模板原本的值 | 改成 | 為什麼 |
 | --- | --- | --- | --- |
-| `pinTrig`、`pinEcho`、`btnCount` | | | |
+| `pinSig`、`btnCount` | | | |
 | `pinKnob` | `A0` | | |
 | `fixedTarget` | 50 | | |
 | `unitName` | `"pcs"` | | |
@@ -1358,7 +1359,7 @@ void loop() {
 
 **情境**：電商倉庫的揀貨區出口，超音波計算揀完的籃子數（**15 cm** 內算一籃），主管用旋鈕設定本班目標（**50～500 籃**）。達標時**揀貨區、主管室各一顆**達標燈亮、蜂鳴器提示。第 2 頁顯示稼動率（停機鈕記錄系統當機時間）。
 
-**元件**：LCD（平行版或 I2C 版，自己決定）＋1 顆 HC-SR04＋1 顆旋鈕＋2 顆單色 LED＋1 顆蜂鳴器＋2 顆按鈕
+**元件**：LCD（平行版或 I2C 版，自己決定）＋1 顆超音波感測器＋1 顆旋鈕＋2 顆單色 LED＋1 顆蜂鳴器＋2 顆按鈕
 
 **套用模板**：T27
 
@@ -1388,7 +1389,7 @@ void loop() {
 
 **情境**：生鮮超市後場的冷藏庫戰情看板，四頁內容和關卡 4 相同：冷藏溫度（**警戒 4°C、異常 6°C**）、今日進貨件數（進貨口超音波，**40 cm** 內算一件）、後場照明日夜、異常紀錄。狀態燈用 RGB。溫度異常時強制跳回第 1 頁並鳴叫，按確認鈕停止。
 
-**元件**：**平行版** LCD＋1 顆 TMP36＋1 顆光敏電阻＋1 顆 HC-SR04＋1 顆 RGB＋1 顆蜂鳴器＋2 顆按鈕
+**元件**：**平行版** LCD＋1 顆 TMP36＋1 顆光敏電阻＋1 顆超音波感測器＋1 顆 RGB＋1 顆蜂鳴器＋2 顆按鈕
 
 **套用模板**：T28
 
@@ -1399,7 +1400,7 @@ void loop() {
 | 元件 | 需要幾隻腳 | 腳位 |
 | --- | --- | --- |
 | 平行版 LCD | 6 | |
-| HC-SR04 | 2 | |
+| 超音波感測器 | 1 | |
 | RGB | 3 | |
 | 蜂鳴器 | 1 | |
 | 換頁鈕、確認鈕 | 2 | |
