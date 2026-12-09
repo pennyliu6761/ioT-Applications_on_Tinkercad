@@ -301,7 +301,7 @@ void loop() {
 | --- | --- |
 | 鍵盤 R1～R4 | |
 | 鍵盤 C1～C3（C4） | |
-| LCD | |
+| LCD(I2C) PCF8574型 | |
 | 綠燈／紅燈 | |
 | 蜂鳴器 | |
 | **總共用了幾隻／剩幾隻** | |
@@ -446,6 +446,8 @@ void loop() {
   }
 }
 ```
+
+<img width="961" height="678" alt="image" src="https://github.com/user-attachments/assets/9b9ec24a-b533-492e-99c1-523e5eb5b835" />
 
 **本關要改的地方**：
 
