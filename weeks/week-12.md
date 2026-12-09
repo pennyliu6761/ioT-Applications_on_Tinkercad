@@ -443,7 +443,7 @@ void loop() {
 }
 ```
 
-<img width="961" height="678" alt="image" src="https://github.com/user-attachments/assets/9b9ec24a-b533-492e-99c1-523e5eb5b835" />
+<img width="1090" height="673" alt="image" src="https://github.com/user-attachments/assets/568fe93d-ac78-4199-b626-5d0ec34a5bce" />
 
 **本關要改的地方**：
 
