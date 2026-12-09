@@ -549,15 +549,12 @@ void loop() {
 // ===== 程式模板 T30：選號付款出貨 =====
 #include <Keypad.h>
 #include <Servo.h>
-#include <LiquidCrystal.h>
-#include <Adafruit_LiquidCrystal.h>
+#include <LiquidCrystal_I2C.h>
 
 // ----- 腳位區（沒接的填 -1）-----
 byte rowPins[4] = { ?, ?, ?, ? };   // 鍵盤 R1～R4
 byte colPins[4] = { ?, ?, ?, 0 };   // 鍵盤 C1～C4（只接 3 行時，第 4 格填 0）
 int numCols = 3;                    // 接 4 行填 4；只接 3 行填 3
-bool useI2C = true;                 // 用平行版改成 false
-int lcdRS = -1, lcdE = -1, lcdD4 = -1, lcdD5 = -1, lcdD6 = -1, lcdD7 = -1;   // 平行版才填
 int btnCoin  = ?;                   // 投幣鈕
 int pinServo = ?;                   // 出貨口伺服
 int pinBuzzer = ?;                  // 蜂鳴器
@@ -581,22 +578,21 @@ bool useDispense = false;           // Step 3：出貨口＋蜂鳴器
 char keys4[4][4] = { {'1','2','3','A'}, {'4','5','6','B'}, {'7','8','9','C'}, {'*','0','#','D'} };
 char keys3[4][3] = { {'1','2','3'}, {'4','5','6'}, {'7','8','9'}, {'*','0','#'} };
 Keypad keypad = Keypad(numCols == 4 ? makeKeymap(keys4) : makeKeymap(keys3), rowPins, colPins, 4, numCols);
-LiquidCrystal* lcdP = 0;
-Adafruit_LiquidCrystal* lcdI = 0;
+LiquidCrystal_I2C lcdI(0x20, 16, 2); // Tinkercad I2C 預設位址 0x20 (32)，若為 0x27 (39) 請改此處
 Servo door;
 String input = "";
 int chosen = -1, paid = 0, lastCoin = LOW, sold = 0;
 
 void lcdStart() {
-  if (useI2C) { lcdI = new Adafruit_LiquidCrystal(0); lcdI->begin(16, 2); lcdI->setBacklight(1); }
-  else        { lcdP = new LiquidCrystal(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7); lcdP->begin(16, 2); }
+  lcdI.init();
+  lcdI.backlight();
 }
 
 void showLine(int row, String text) {
   while (text.length() < 16) text += " ";
   text = text.substring(0, 16);
-  if (useI2C) { lcdI->setCursor(0, row); lcdI->print(text); }
-  else        { lcdP->setCursor(0, row); lcdP->print(text); }
+  lcdI.setCursor(0, row);
+  lcdI.print(text);
 }
 
 void screen() {
@@ -774,15 +770,12 @@ void loop() {
 // ===== 程式模板 T31：密碼門鎖 =====
 #include <Keypad.h>
 #include <Servo.h>
-#include <LiquidCrystal.h>
-#include <Adafruit_LiquidCrystal.h>
+#include <LiquidCrystal_I2C.h>
 
 // ----- 腳位區（沒接的填 -1）-----
 byte rowPins[4] = { ?, ?, ?, ? };   // 鍵盤 R1～R4
 byte colPins[4] = { ?, ?, ?, 0 };   // 鍵盤 C1～C4（只接 3 行時，第 4 格填 0）
 int numCols = 3;                    // 接 4 行填 4；只接 3 行填 3
-bool useI2C = true;                 // 用平行版改成 false
-int lcdRS = -1, lcdE = -1, lcdD4 = -1, lcdD5 = -1, lcdD6 = -1, lcdD7 = -1;   // 平行版才填
 int pinServo  = ?;                  // 門鎖伺服
 int ledOpen   = ?;                  // 綠燈（開鎖）
 int ledLocked = ?;                  // 紅燈（上鎖）
@@ -807,8 +800,7 @@ bool useLockout = false;            // Step 3：錯誤鎖定
 char keys4[4][4] = { {'1','2','3','A'}, {'4','5','6','B'}, {'7','8','9','C'}, {'*','0','#','D'} };
 char keys3[4][3] = { {'1','2','3'}, {'4','5','6'}, {'7','8','9'}, {'*','0','#'} };
 Keypad keypad = Keypad(numCols == 4 ? makeKeymap(keys4) : makeKeymap(keys3), rowPins, colPins, 4, numCols);
-LiquidCrystal* lcdP = 0;
-Adafruit_LiquidCrystal* lcdI = 0;
+LiquidCrystal_I2C lcdI(0x20, 16, 2); // Tinkercad I2C 預設位址 0x20 (32)，若為 0x27 (39) 請改此處
 Servo lock;
 String input = "";
 int tries = 0;
@@ -817,15 +809,15 @@ bool empty = true;                  // 置物櫃模式：櫃子是否空著
 unsigned long openedAt = 0;
 
 void lcdStart() {
-  if (useI2C) { lcdI = new Adafruit_LiquidCrystal(0); lcdI->begin(16, 2); lcdI->setBacklight(1); }
-  else        { lcdP = new LiquidCrystal(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7); lcdP->begin(16, 2); }
+  lcdI.init();
+  lcdI.backlight();
 }
 
 void showLine(int row, String text) {
   while (text.length() < 16) text += " ";
   text = text.substring(0, 16);
-  if (useI2C) { lcdI->setCursor(0, row); lcdI->print(text); }
-  else        { lcdP->setCursor(0, row); lcdP->print(text); }
+  lcdI.setCursor(0, row);
+  lcdI.print(text);
 }
 
 void lights(bool open) {
@@ -856,7 +848,7 @@ void beep(int f, int ms) {
 
 void setup() {
   lcdStart();
-  lock.attach(pinServo);
+  if (pinServo >= 0) lock.attach(pinServo);
   if (ledOpen >= 0)   pinMode(ledOpen, OUTPUT);
   if (ledLocked >= 0) pinMode(ledLocked, OUTPUT);
   setLock(selfSet);                                        // 置物櫃模式：空櫃先開著
@@ -1019,15 +1011,12 @@ void loop() {
 ```cpp
 // ===== 程式模板 T32：數值輸入判定 =====
 #include <Keypad.h>
-#include <LiquidCrystal.h>
-#include <Adafruit_LiquidCrystal.h>
+#include <LiquidCrystal_I2C.h>
 
 // ----- 腳位區（沒接的填 -1）-----
 byte rowPins[4] = { ?, ?, ?, ? };   // 鍵盤 R1～R4
 byte colPins[4] = { ?, ?, ?, 0 };   // 鍵盤 C1～C4（只接 3 行時，第 4 格填 0）
 int numCols = 3;                    // 接 4 行填 4；只接 3 行填 3
-bool useI2C = true;                 // 用平行版改成 false
-int lcdRS = -1, lcdE = -1, lcdD4 = -1, lcdD5 = -1, lcdD6 = -1, lcdD7 = -1;   // 平行版才填
 int pinR = ?, pinG = ?, pinB = ?;   // 狀態燈（只用全亮全滅顏色）
 int pinBuzzer = ?;                  // 蜂鳴器
 
@@ -1051,22 +1040,21 @@ bool useStats  = false;             // Step 3：統計
 char keys4[4][4] = { {'1','2','3','A'}, {'4','5','6','B'}, {'7','8','9','C'}, {'*','0','#','D'} };
 char keys3[4][3] = { {'1','2','3'}, {'4','5','6'}, {'7','8','9'}, {'*','0','#'} };
 Keypad keypad = Keypad(numCols == 4 ? makeKeymap(keys4) : makeKeymap(keys3), rowPins, colPins, 4, numCols);
-LiquidCrystal* lcdP = 0;
-Adafruit_LiquidCrystal* lcdI = 0;
+LiquidCrystal_I2C lcdI(0x20, 16, 2); // Tinkercad I2C 預設位址 0x20 (32)，若為 0x27 (39) 請改此處
 String input = "";
 int passN = 0, failN = 0;
 String lastResult = "";
 
 void lcdStart() {
-  if (useI2C) { lcdI = new Adafruit_LiquidCrystal(0); lcdI->begin(16, 2); lcdI->setBacklight(1); }
-  else        { lcdP = new LiquidCrystal(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7); lcdP->begin(16, 2); }
+  lcdI.init();
+  lcdI.backlight();
 }
 
 void showLine(int row, String text) {
   while (text.length() < 16) text += " ";
   text = text.substring(0, 16);
-  if (useI2C) { lcdI->setCursor(0, row); lcdI->print(text); }
-  else        { lcdP->setCursor(0, row); lcdP->print(text); }
+  lcdI.setCursor(0, row);
+  lcdI.print(text);
 }
 
 void setColor(int c[]) {
@@ -1109,7 +1097,7 @@ void loop() {
     long v = input.toInt();
     bool ok = (v >= lowSpec && v <= highSpec);
     if (ok) passN++; else failN++;
-    if (ok)               lastResult = String(v) + unitName + " PASS";
+    if (ok)                lastResult = String(v) + unitName + " PASS";
     else if (v > highSpec) lastResult = String(v) + unitName + " FAIL HI";
     else                   lastResult = String(v) + unitName + " FAIL LO";
     Serial.println(lastResult);
