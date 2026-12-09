@@ -477,23 +477,32 @@ void loop() {
 ### 💻 ④ 套用程式模板 T33
 
 ```cpp
-// ===== 程式模板 T33：燈效招牌 =====
+// ===== 程式模板 T33：燈效招牌（七段顯示器版）=====
 
 // ----- 腳位區（沒接的填 -1）-----
-int dataPin  = ?;                   // 74HC595 DS（Pin 14）
-int clockPin = ?;                   // 74HC595 SHCP（Pin 11）
-int latchPin = ?;                   // 74HC595 STCP（Pin 12）
-int btnMode  = ?;                   // 燈效切換鈕
-int pinKnob  = -1;                  // 速度旋鈕
+int dataPin  = 2;                   // 74HC595 DS（Pin 14）
+int clockPin = 3;                   // 74HC595 SHCP（Pin 11）
+int latchPin = 4;                   // 74HC595 STCP（Pin 12）
+int btnMode  = -1;                  // 燈效切換鈕（目前未接填 -1）
+int pinKnob  = -1;                  // 速度旋鈕（目前未接填 -1）
 
 // ----- 參數區 -----
-int numLights  = 8;                 // 接了幾顆燈（從 Q0 開始算）
+int numLights  = 8;                 // 接了幾顆燈（a~g 共 7 段 + 小數點 DP = 8 顆）
 int numEffects = 4;                 // 按鈕可以切換幾種燈效（4：內建；5：再加自訂圖案）
-byte custom[8] = {                  // 第 5 種燈效：自訂圖案（1 亮、0 滅，最右邊是 Q0）
-  0b10000001, 0b01000010, 0b00100100, 0b00011000,
-  0b00100100, 0b01000010, 0b00000000, 0b00000000
+
+// 第 5 種燈效：自訂圖案（1 亮、0 滅）
+// 位元順序：0b [DP] [中g] [左上f] [左下e] [下d] [右下c] [右上b] [上a]
+byte custom[8] = {                  
+  0b00000001, // 格 1：亮 上a
+  0b00000010, // 格 2：亮 右上b
+  0b00000100, // 格 3：亮 右下c
+  0b00001000, // 格 4：亮 下d
+  0b00010000, // 格 5：亮 左下e
+  0b00100000, // 格 6：亮 左上f（跑完一圈外框，不包含中g與小數點）
+  0b00000000, // 預留空位
+  0b00000000  // 預留空位
 };
-int customFrames = 6;               // 自訂圖案有幾格
+int customFrames = 6;               // 自訂圖案有幾格（目前使用前 6 格）
 int speedMs = 200;                  // 沒接旋鈕時，每一格停幾毫秒
 int fastMs = 50, slowMs = 500;      // 旋鈕可調的範圍
 
@@ -641,13 +650,13 @@ void loop() {
 // ===== 程式模板 T34：倒數號誌 =====
 
 // ----- 腳位區（沒接的填 -1）-----
-int dataPin  = ?;                   // 74HC595 DS
-int clockPin = ?;                   // 74HC595 SHCP
-int latchPin = ?;                   // 74HC595 STCP
-int ledRed   = ?;                   // 紅燈（等待）
-int ledGreen = ?;                   // 綠燈（通行）
-int btnWalk  = ?;                   // 請求按鈕
-int pinBuzzer = ?;                  // 蜂鳴器
+int dataPin   = 2;                  // 74HC595 DS（Pin 14）
+int clockPin  = 3;                  // 74HC595 SHCP（Pin 11）
+int latchPin  = 4;                  // 74HC595 STCP（Pin 12）
+int ledRed    = -1;                 // 紅燈（等待，未接填 -1）
+int ledGreen  = -1;                 // 綠燈（通行，未接填 -1）
+int btnWalk   = -1;                 // 請求按鈕（未接填 -1）
+int pinBuzzer = -1;                 // 蜂鳴器（未接填 -1）
 
 // ----- 參數區 -----
 int walkTime  = 9;                  // 綠燈秒數（最多 9）
@@ -658,13 +667,22 @@ int hurryTone = 1500;               // 急促嗶聲
 String signName = "Crosswalk";      // 顯示名稱（英文）
 
 // ----- 功能開關 -----
-bool useButton = false;             // Step 2：紅綠燈＋按鈕
-bool useSound  = false;             // Step 3：蜂鳴器
+bool useButton = false;             // Step 2：紅綠燈＋按鈕（開啟前須先接好紅綠燈與按鈕腳位）
+bool useSound  = false;             // Step 3：蜂鳴器（開啟前須先接好蜂鳴器腳位）
 
 // ===== 以下不用改 =====
+// 你的標準共陰極編碼（0 ~ 9，與目前電路接線完全相符）
 byte font[10] = {
-  0b00111111, 0b00000110, 0b01011011, 0b01001111, 0b01100110,
-  0b01101101, 0b01111101, 0b00000111, 0b01111111, 0b01101111
+  0b00111111, // 0
+  0b00000110, // 1
+  0b01011011, // 2
+  0b01001111, // 3
+  0b01100110, // 4
+  0b01101101, // 5
+  0b01111101, // 6
+  0b00000111, // 7
+  0b01111111, // 8
+  0b01101111  // 9
 };
 int crossings = 0;
 
@@ -726,6 +744,7 @@ void loop() {
     digitalWrite(ledGreen, LOW);
   }
 }
+
 ```
 
 **本關要改的地方**：
@@ -824,14 +843,14 @@ void loop() {
 // ===== 程式模板 T35：兩位數計數器 =====
 
 // ----- 腳位區（沒接的填 -1）-----
-int dataPin  = ?;                   // 第 1 顆 74HC595 的 DS
-int clockPin = ?;                   // 兩顆的 SHCP（並接）
-int latchPin = ?;                   // 兩顆的 STCP（並接）
-int pinTrig = ?, pinEcho = ?;       // 計數用 HC-SR04（不用就填 -1）
-int btnCount = -1;                  // 計數用按鈕（沒有超音波時使用）
-int pinKnob  = A0;                  // 目標旋鈕（不用就填 -1）
-int btnReset = ?;                   // 歸零鈕
-int pinBuzzer = ?;                  // 蜂鳴器
+int dataPin   = 2;                  // 第 1 顆 74HC595 的 DS（Pin 14）
+int clockPin  = 3;                  // 兩顆的 SHCP（Pin 11，並接）
+int latchPin  = 4;                  // 兩顆的 STCP（Pin 12，並接）
+int pinTrig   = -1, pinEcho = -1;   // 計數用 HC-SR04（不用就填 -1）
+int btnCount  = -1;                 // 計數用按鈕（沒有超音波時使用，未接填 -1）
+int pinKnob   = -1;                 // 目標旋鈕（不用就填 -1）
+int btnReset  = -1;                 // 歸零鈕（未接填 -1）
+int pinBuzzer = -1;                 // 蜂鳴器（未接填 -1）
 
 // ----- 參數區 -----
 float passCM = 10;                  // 小於這個距離算「經過一件」
@@ -845,9 +864,18 @@ bool useTarget = false;             // Step 2：目標＋達標提示
 bool useReset  = false;             // Step 3：歸零鈕
 
 // ===== 以下不用改 =====
+// 你的標準共陰極編碼（0 ~ 9，與目前電路接線完全相符）
 byte font[10] = {
-  0b00111111, 0b00000110, 0b01011011, 0b01001111, 0b01100110,
-  0b01101101, 0b01111101, 0b00000111, 0b01111111, 0b01101111
+  0b00111111, // 0
+  0b00000110, // 1
+  0b01011011, // 2
+  0b01001111, // 3
+  0b01100110, // 4
+  0b01101101, // 5
+  0b01111101, // 6
+  0b00000111, // 7
+  0b01111111, // 8
+  0b01101111  // 9
 };
 int count = 0, tick = 0;
 bool wasPassing = false, reached = false;
@@ -1054,16 +1082,16 @@ void loop() {
 #include <LiquidCrystal.h>
 #include <Adafruit_LiquidCrystal.h>
 
-// ----- 腳位區（沒接的填 -1）-----
-int dataPin  = ?;                   // 第 1 顆 74HC595 的 DS
-int clockPin = ?;                   // 三顆的 SHCP（並接）
-int latchPin = ?;                   // 三顆的 STCP（並接）
-byte rowPins[4] = { ?, ?, ?, ? };   // 鍵盤 R1～R4
-byte colPins[4] = { ?, ?, ?, 0 };   // 鍵盤 C1～C4（只接 3 行時，第 4 格填 0）
-int numCols = 3;                    // 接 4 行填 4；只接 3 行填 3
-bool useI2C = true;                 // 用平行版改成 false
+// ----- 腳位區（沒接的填 -1，但鍵盤腳位請填實際數位腳位）-----
+int dataPin  = 2;                   // 第 1 顆 74HC595 的 DS（Pin 14）
+int clockPin = 3;                   // 三顆的 SHCP（Pin 11，並接）
+int latchPin = 4;                   // 三顆的 STCP（Pin 12，並接）
+byte rowPins[4] = { 5, 6, 7, 8 };   // 鍵盤 R1～R4（預設接 D5~D8）
+byte colPins[4] = { 9, 10, 11, 0 }; // 鍵盤 C1～C4（預設接 D9~D11；只接 3 行時第 4 格填 0）
+int numCols = 3;                    // 接 4 行填 4；只接 3 行填 3（若用 4x4 鍵盤請改 4 並把上方 0 改成 12）
+bool useI2C = true;                 // 用 I2C 版 LCD 維持 true；平行版改成 false
 int lcdRS = -1, lcdE = -1, lcdD4 = -1, lcdD5 = -1, lcdD6 = -1, lcdD7 = -1;   // 平行版才填
-int pinBuzzer = ?;                  // 蜂鳴器
+int pinBuzzer = -1;                 // 蜂鳴器（未接填 -1）
 
 // ----- 參數區 -----
 int numStations = 8;                // 工作站數量（1～8）
