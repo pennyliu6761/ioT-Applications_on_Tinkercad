@@ -669,6 +669,8 @@ void loop() {
 }
 ```
 
+<img width="822" height="674" alt="image" src="https://github.com/user-attachments/assets/a470a555-beec-45c7-a269-18088dbdb191" />
+
 **本關要改的地方**：
 
 | 區塊 | 要做什麼 |
