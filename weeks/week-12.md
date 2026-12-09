@@ -328,18 +328,16 @@ void loop() {
 ```cpp
 // ===== 程式模板 T29：編號登錄（打卡） =====
 #include <Keypad.h>
-#include <LiquidCrystal.h>
-#include <Adafruit_LiquidCrystal.h>
+#include <LiquidCrystal_I2C.h>
 
-// ----- 腳位區（沒接的填 -1）-----
+// ----- 腳位區 -----
 byte rowPins[4] = { ?, ?, ?, ? };   // 鍵盤 R1～R4
 byte colPins[4] = { ?, ?, ?, 0 };   // 鍵盤 C1～C4（只接 3 行時，第 4 格填 0）
 int numCols = 3;                    // 接 4 行填 4；只接 3 行填 3
-bool useI2C = true;                 // 用平行版改成 false
-int lcdRS = -1, lcdE = -1, lcdD4 = -1, lcdD5 = -1, lcdD6 = -1, lcdD7 = -1;   // 平行版才填
-int ledOK  = ?;                     // 綠燈（成功）
-int ledErr = ?;                     // 紅燈（失敗）
-int pinBuzzer = ?;                  // 蜂鳴器
+
+int ledOK     = ?;                 // 綠燈（成功），沒接填 -1
+int ledErr    = ?;                 // 紅燈（失敗），沒接填 -1
+int pinBuzzer = ?;                  // 蜂鳴器，沒接填 -1
 
 // ----- 參數區 -----
 int idLen = 4;                      // 編號幾碼
@@ -349,30 +347,27 @@ char inKey = 'A', outKey = 'B';     // 切換模式的按鍵（需要 4 行鍵�
 int showTime = 1500;                // 結果畫面停留幾毫秒
 
 // ----- 功能開關 -----
-bool useSignal = false;             // Step 2：燈號＋蜂鳴器
-bool useModes  = false;             // Step 3：上下班模式
+bool useSignal = false;              // Step 2：燈號＋蜂鳴器
+bool useModes  = false;              // Step 3：上下班模式
 
 // ===== 以下不用改 =====
 char keys4[4][4] = { {'1','2','3','A'}, {'4','5','6','B'}, {'7','8','9','C'}, {'*','0','#','D'} };
 char keys3[4][3] = { {'1','2','3'}, {'4','5','6'}, {'7','8','9'}, {'*','0','#'} };
 Keypad keypad = Keypad(numCols == 4 ? makeKeymap(keys4) : makeKeymap(keys3), rowPins, colPins, 4, numCols);
-LiquidCrystal* lcdP = 0;
-Adafruit_LiquidCrystal* lcdI = 0;
+
+// Tinkercad I2C LCD 預設位址通常為 0x20 (32) 或 0x27 (39)
+LiquidCrystal_I2C lcd(0x20, 16, 2);
+
 String input = "";
 String inside[20];
 int count = 0;
 bool modeIn = true;
 
-void lcdStart() {
-  if (useI2C) { lcdI = new Adafruit_LiquidCrystal(0); lcdI->begin(16, 2); lcdI->setBacklight(1); }
-  else        { lcdP = new LiquidCrystal(lcdRS, lcdE, lcdD4, lcdD5, lcdD6, lcdD7); lcdP->begin(16, 2); }
-}
-
 void showLine(int row, String text) {
   while (text.length() < 16) text += " ";
   text = text.substring(0, 16);
-  if (useI2C) { lcdI->setCursor(0, row); lcdI->print(text); }
-  else        { lcdP->setCursor(0, row); lcdP->print(text); }
+  lcd.setCursor(0, row);
+  lcd.print(text);
 }
 
 void signal(bool ok) {
@@ -405,7 +400,8 @@ int findId(String id) {
 }
 
 void setup() {
-  lcdStart();
+  lcd.init();
+  lcd.backlight();
   if (ledOK >= 0)  pinMode(ledOK, OUTPUT);
   if (ledErr >= 0) pinMode(ledErr, OUTPUT);
   Serial.begin(9600);
